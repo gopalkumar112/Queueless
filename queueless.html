@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queueless – Smart queue management</title>
+<meta name="claude:search" content="Queueless is a working demo of a smart queue management platform. Visitors book a token for a service, see people ahead and an estimated wait, and switch between customer, admin and staff dashboards. It looks like a modern navy and green SaaS dashboard with light and dark modes, similar to a bank or clinic token system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--pri:#172554;--acc:#16A34A;--bg:#F8FAFC;--card:#fff;--bd:#E2E8F0;--tx:#0F172A;--tx2:#64748B;--soft:#EEF2FF;--ok:#DCFCE7;--warn:#FEF3C7;--bad:#FEE2E2;--r:14px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pri:#93B4FF;--bg:#0B1120;--card:#111A2E;--bd:#1E2A44;--tx:#E8EEF9;--tx2:#8A98B5;--soft:#16213B;--ok:#0F3321;--warn:#3A2E0B;--bad:#3F1519}}
+:root[data-theme="dark"]{--pri:#93B4FF;--bg:#0B1120;--card:#111A2E;--bd:#1E2A44;--tx:#E8EEF9;--tx2:#8A98B5;--soft:#16213B;--ok:#0F3321;--warn:#3A2E0B;--bad:#3F1519}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.15}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{border:1px solid var(--bd);background:var(--card);padding:9px 15px;border-radius:10px;font-weight:600;transition:transform .12s,background .15s,border-color .15s}
+.btn:hover{border-color:var(--tx2)}.btn:active{transform:scale(.97)}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+:root[data-theme="dark"] .btn.p{color:#0B1120}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.p{color:#0B1120}}
+.btn.g{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.d{color:#B91C1C}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 10px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:20px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.muted{color:var(--tx2)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
+.s-waiting{background:var(--warn)}.s-called,.s-serving{background:var(--soft);color:var(--pri)}.s-completed{background:var(--ok)}.s-cancelled,.s-noshow{background:var(--bad)}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}.err{color:#DC2626;font-size:12px;min-height:16px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+/* landing */
+.nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+.logo{font-weight:800;font-size:20px;color:var(--pri);display:flex;align-items:center;gap:8px;letter-spacing:-.03em}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--pri);display:grid;place-items:center}
+.logo i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 var(--acc);animation:pulse 2.2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:56px 0}
+.hero h1{font-size:clamp(34px,5.2vw,58px)}
+.hero p{font-size:18px;max-width:46ch}
+.demo{background:var(--pri);color:#fff;border-radius:22px;padding:26px;box-shadow:0 30px 60px -30px rgba(23,37,84,.6)}
+:root[data-theme="dark"] .demo{background:#1B2A55;color:#fff}
+.big{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.bar{height:8px;border-radius:9px;background:rgba(127,127,127,.25);overflow:hidden}.bar b{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .6s}
+.sect{padding:44px 0}.sect h2{font-size:28px;margin-bottom:18px}
+/* app shell */
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--card);border-right:1px solid var(--bd);padding:18px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.side a{display:flex;gap:10px;padding:9px 12px;border-radius:10px;color:var(--tx2);text-decoration:none;font-weight:600;cursor:pointer}
+.side a:hover{background:var(--soft)}.side a.on{background:var(--soft);color:var(--pri)}
+.main{padding:0 24px 40px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:10px;flex-wrap:wrap}
+.top h2{font-size:24px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--tx2);font-size:13px}
+.stat b{display:block;font-size:30px;letter-spacing:-.03em}
+.chart{display:flex;align-items:flex-end;gap:10px;height:150px}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;gap:4px}
+.chart i{width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px;transition:height .5s}
+.tok{font-size:44px;font-weight:800;letter-spacing:-.03em;color:var(--pri)}
+.empty{text-align:center;padding:30px;color:var(--tx2)}
+#toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:50}
+.toast{background:var(--tx);color:var(--bg);padding:11px 16px;border-radius:10px;animation:in .25s;max-width:320px}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+dialog{border:1px solid var(--bd);border-radius:var(--r);background:var(--card);color:var(--tx);max-width:380px}
+dialog::backdrop{background:rgba(15,23,42,.5)}
+.mnav{display:none}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding:30px 0}.shell{grid-template-columns:1fr}
+.side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;overflow-x:auto;z-index:20;border-right:0;border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.side a{flex-direction:column;align-items:center;font-size:11px;padding:6px 10px;gap:2px}.side .logo,.side .sx{display:none}.main{padding:0 14px 90px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toasts" aria-live="polite"></div>
+<dialog id="dlg"><p id="dmsg" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="dno">Keep it</button><button class="btn p" id="dyes">Confirm</button></div></dialog>
+<script>
+const KEY='queueless.v1',$=s=>document.querySelector(s),today=()=>new Date().toISOString().slice(0,10);
+const ST=['waiting','called','serving','completed','cancelled','noshow'],LBL={noshow:'No-show'};
+const NEXT={waiting:['called','cancelled'],called:['serving','noshow','cancelled'],serving:['completed'],completed:[],cancelled:[],noshow:[]};
+const lab=s=>LBL[s]||s[0].toUpperCase()+s.slice(1);
+const ACTIVE=['waiting','called','serving'];
+function seed(){const sv=[{id:'s1',name:'Cardiology OPD',org:'City Hospital',prefix:'C',avg:12,active:true},{id:'s2',name:'Account opening',org:'Metro Bank',prefix:'B',avg:8,active:true},{id:'s3',name:'Haircut & styling',org:'Urban Salon',prefix:'H',avg:25,active:true},{id:'s4',name:'Passport renewal',org:'Civic Office',prefix:'P',avg:15,active:true}];
+const names=['Aarav','Meera','Rohan','Sana','Vikram','Isha','Kabir','Neha','Arjun','Diya'],t=[];let n=0;
+for(let d=6;d>=0;d--){const dt=new Date(Date.now()-d*864e5).toISOString().slice(0,10);sv.forEach((s,si)=>{const c=d?3+((d*3+si*2)%6):4;for(let k=1;k<=c;k++){const st=d?(k%7?'completed':'noshow'):(k==1?'completed':k==2?'serving':'waiting');t.push({id:'t'+(++n),svc:s.id,num:k,cust:'seed'+n,name:names[(n+k)%10],status:st,date:dt,at:Date.now()-d*864e5-k*6e5})}})}
+return{services:sv,tickets:t,me:null,seq:n}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;$('#toasts').append(e);setTimeout(()=>e.remove(),3200)}
+function confirmD(m){return new Promise(r=>{$('#dmsg').textContent=m;const d=$('#dlg');d.showModal();$('#dyes').onclick=()=>{d.close();r(true)};$('#dno').onclick=()=>{d.close();r(false)}})}
+/* queue logic: sync single-writer; in production this is one atomic SQL function */
+const svc=id=>S.services.find(s=>s.id==id);
+const q=(id,d=today())=>S.tickets.filter(t=>t.svc==id&&t.date==d).sort((a,b)=>a.num-b.num);
+const nextNum=id=>Math.max(0,...q(id).map(t=>t.num))+1;
+const ahead=t=>q(t.svc,t.date).filter(x=>ACTIVE.includes(x.status)&&x.num<t.num).length;
+const wait=t=>ahead(t)*svc(t.svc).avg;
+const code=t=>svc(t.svc).prefix+'-'+String(t.num).padStart(3,'0');
+const serving=id=>q(id).find(t=>t.status=='serving')||q(id).find(t=>t.status=='called');
+function move(id,to){const t=S.tickets.find(x=>x.id==id);if(!NEXT[t.status].includes(to)){toast('Can’t move a '+lab(t.status)+' token to '+lab(to));return false}t.status=to;t.at=Date.now();save();return true}
+function book(sid){const s=svc(sid);if(!s.active)return toast('This service is paused');
+if(q(sid).some(t=>t.cust==S.me.id&&ACTIVE.includes(t.status)))return toast('You already have an active token for this service');
+const t={id:'t'+(++S.seq),svc:sid,num:nextNum(sid),cust:S.me.id,name:S.me.name,status:'waiting',date:today(),at:Date.now()};S.tickets.push(t);save();toast('Token '+code(t)+' booked');go('dashboard')}
+const mine=()=>S.tickets.filter(t=>t.cust==S.me.id).sort((a,b)=>b.at-a.at);
+/* routing */
+const NAV={customer:[['dashboard','Home','◧'],['book','Book','＋'],['history','History','☰'],['profile','Profile','☺']],admin:[['admin','Overview','◧'],['queues','Queues','≡'],['services','Services','✦'],['customers','Customers','☺']],staff:[['staff','Counter','◧'],['staffq','Queue','≡']]};
+const go=h=>{location.hash=h;render()};
+function login(role){const nm={customer:'Priya Sharma',admin:'Admin Rao',staff:'Counter staff'}[role];S.me={role,name:nm,id:role=='customer'?'cust-demo':role};save();go({customer:'dashboard',admin:'admin',staff:'staff'}[role]);toast('Signed in as '+role+' (local demo mode)')}
+function logout(){S.me=null;save();go('')}
+function toggleTheme(){const d=document.documentElement,cur=d.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');d.dataset.theme=cur=='dark'?'light':'dark';try{localStorage.setItem('queueless.theme',d.dataset.theme)}catch(e){}}
+try{const th=localStorage.getItem('queueless.theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+const sb=s=>`<span class="badge s-${s}">${lab(s)}</span>`;
+function render(){const h=location.hash.slice(1);if(!S.me||!h)return $('#app').innerHTML=landing();
+const role=S.me.role,ok=NAV[role].some(n=>n[0]==h);if(!ok)return go(NAV[role][0][0]);
+const V={dashboard:vDash,book:vBook,history:vHist,profile:vProf,admin:vAdmin,queues:vQueues,services:vServ,customers:vCust,staff:vStaff,staffq:vStaffQ}[h];
+$('#app').innerHTML=`<div class="shell"><nav class="side" aria-label="Main"><div class="logo" style="margin:4px 8px 16px"><i></i>Queueless</div>${NAV[role].map(n=>`<a class="${n[0]==h?'on':''}" onclick="go('${n[0]}')" tabindex="0" role="link"><span>${n[2]}</span>${n[1]}</a>`).join('')}<a class="sx" style="margin-top:auto" onclick="toggleTheme()" role="button" tabindex="0">◐ Theme</a><a onclick="logout()" role="button" tabindex="0"><span>⎋</span>Sign out</a></nav><main class="main"><div class="top"><div><h2>${V.title}</h2><span class="muted">${S.me.name} · ${lab(role)} · local demo data</span></div><button class="btn sm" onclick="resetDemo()">Reset demo data</button></div>${V()}</main></div>`}
+async function resetDemo(){if(await confirmD('Reset all demo data to its starting state?')){const m=S.me;S=seed();S.me=m;save();render();toast('Demo data reset')}}
+function landing(){const t=q('s1'),cur=serving('s1'),done=t.filter(x=>x.status=='completed').length;
+return`<div class="wrap"><div class="nav"><div class="logo"><i></i>Queueless</div><div class="row"><button class="btn sm" onclick="toggleTheme()">◐</button>${S.me?`<button class="btn p sm" onclick="login('${S.me.role}')">Open dashboard</button>`:''}</div></div>
+<section class="hero"><div><h1>Skip the line. Keep your place.</h1><p class="muted">Book a token for a hospital, bank, salon or government office, then watch your position and estimated wait update from wherever you are.</p>
+<div class="row" style="margin-top:22px"><button class="btn g" onclick="login('customer')">Book a token</button><button class="btn" onclick="login('admin')">Admin view</button><button class="btn" onclick="login('staff')">Staff view</button></div><p class="muted" style="font-size:13px">Demo mode: data lives in your browser. Nothing is sent anywhere.</p></div>
+<div class="demo" aria-label="Live queue preview"><div class="muted" style="color:#C7D2FE">Now serving · Cardiology OPD</div><div class="big" style="margin:10px 0">${cur?code(cur):'—'}</div>
+<div class="bar"><b style="width:${t.length?done/t.length*100:0}%"></b></div><div style="margin:10px 0 18px;color:#C7D2FE">${done} of ${t.length} tokens completed today</div>
+<button class="btn g" onclick="login('staff');" style="width:100%">Call the next customer</button></div></section>
+<section class="sect"><h2>Everything a front desk needs</h2><div class="grid g3">${[['Unique tokens','Each service numbers its tokens per day with no duplicates.'],['Honest estimates','Wait = people ahead × average service time, labelled as an estimate.'],['Three dashboards','Customers book, staff call and complete, admins watch the numbers.']].map(a=>`<div class="card"><h3>${a[0]}</h3><p class="muted">${a[1]}</p></div>`).join('')}</div></section>
+<section class="sect"><h2>Made for</h2><div class="row">${['Hospitals','Banks','Salons','Clinics','Government offices','Service centres'].map(x=>`<span class="badge" style="padding:8px 16px;font-size:14px">${x}</span>`).join('')}</div></section>
+<footer class="muted" style="padding:30px 0;border-top:1px solid var(--bd)">Queueless is a portfolio demo. Sign-in is simulated and data is stored locally.</footer></div>`}
+/* customer */
+function vDash(){const a=mine().find(t=>ACTIVE.includes(t.status)&&t.date==today()),h=mine().slice(0,4);
+return`<div class="grid g2"><div class="card">${a?`<div class="muted">Your active token · ${svc(a.svc).name}</div><div class="tok">${code(a)}</div>${sb(a.status)}
+<div class="grid g4" style="margin:16px 0"><div><span class="muted">People ahead</span><br><b style="font-size:24px">${ahead(a)}</b></div><div><span class="muted">Estimated wait</span><br><b style="font-size:24px">~${wait(a)} min</b></div><div><span class="muted">Now serving</span><br><b style="font-size:24px">${serving(a.svc)?code(serving(a.svc)):'—'}</b></div></div>
+<div class="bar"><b style="width:${Math.max(8,100-ahead(a)*18)}%"></b></div><p class="muted" style="font-size:13px">Estimate only. Real waits vary with each visit.</p>
+<button class="btn d" onclick="cancelT('${a.id}')" ${a.status=='serving'?'disabled':''}>Cancel token</button>`:`<div class="empty">No active token.<br><br><button class="btn g" onclick="go('book')">Book a token</button></div>`}</div>
+<div class="card"><h3 style="margin-bottom:10px">Recent bookings</h3>${h.length?h.map(t=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--bd)"><span>${code(t)} · ${svc(t.svc).name}</span>${sb(t.status)}</div>`).join(''):'<div class="empty">Nothing booked yet.</div>'}</div></div>
+<h3 style="margin:24px 0 12px">Available services</h3><div class="grid g3">${S.services.filter(s=>s.active).map(svCard).join('')}</div>`}
+vDash.title='Welcome back';
+const svCard=s=>`<div class="card"><h3>${s.name}</h3><div class="muted">${s.org} · ~${s.avg} min each</div><div class="row sp" style="margin-top:12px"><span class="muted">${q(s.id).filter(t=>t.status=='waiting').length} waiting</span><button class="btn p sm" onclick="book('${s.id}')">Get token</button></div></div>`;
+function vBook(){return`<div class="grid g3">${S.services.map(s=>s.active?svCard(s):`<div class="card muted"><h3>${s.name}</h3>Paused by admin</div>`).join('')}</div>`}vBook.title='Book a token';
+async function cancelT(id){if(await confirmD('Cancel this token? You will lose your place in line.')){if(move(id,'cancelled')){toast('Token cancelled');render()}}}
+function vHist(){const h=mine();return`<div class="card tw">${h.length?`<table><tr><th>Token</th><th>Service</th><th>Date</th><th>Status</th></tr>${h.map(t=>`<tr><td>${code(t)}</td><td>${svc(t.svc).name}</td><td>${t.date}</td><td>${sb(t.status)}</td></tr>`).join('')}</table>`:'<div class="empty">No bookings yet. Your tokens will appear here.</div>'}</div>`}vHist.title='Booking history';
+function vProf(){return`<div class="card" style="max-width:420px"><label for="pn">Full name</label><input id="pn" value="${S.me.name}"><div class="err" id="pe"></div><button class="btn p" onclick="saveProf()">Save changes</button></div>`}vProf.title='Profile';
+function saveProf(){const v=$('#pn').value.trim();if(v.length<2)return $('#pe').textContent='Enter at least 2 characters';S.me.name=v;save();toast('Profile saved');render()}
+/* admin */
+let F={st:'all',q:''};
+function vAdmin(){const T=S.tickets,td=T.filter(t=>t.date==today()),days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10);return[d.slice(5),T.filter(t=>t.date==d).length]}),mx=Math.max(1,...days.map(d=>d[1]));
+const stat=[['Customers',new Set(T.map(t=>t.cust)).size],['Active tokens',td.filter(t=>ACTIVE.includes(t.status)).length],['Waiting',td.filter(t=>t.status=='waiting').length],['Completed today',td.filter(t=>t.status=='completed').length],['Cancelled / no-show',td.filter(t=>t.status=='cancelled'||t.status=='noshow').length]];
+return`<div class="grid g4">${stat.map(s=>`<div class="card stat"><span class="muted">${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div>
+<div class="grid g2" style="margin-top:16px"><div class="card"><h3 style="margin-bottom:14px">Tokens issued, last 7 days</h3><div class="chart">${days.map(d=>`<div>${d[1]}<i style="height:${d[1]/mx*100*.8}%"></i><span class="muted">${d[0]}</span></div>`).join('')}</div></div>
+<div class="card"><h3 style="margin-bottom:10px">Service load today</h3>${S.services.map(s=>{const n=q(s.id).length;return`<div style="margin:10px 0"><div class="row sp"><span>${s.name}</span><span class="muted">${n}</span></div><div class="bar"><b style="width:${Math.min(100,n*10)}%"></b></div></div>`}).join('')}</div></div>`}vAdmin.title='Overview';
+function vQueues(){const rows=S.tickets.filter(t=>t.date==today()&&(F.st=='all'||t.status==F.st)&&(code(t)+t.name).toLowerCase().includes(F.q.toLowerCase())).sort((a,b)=>b.at-a.at);
+return`<div class="row" style="margin-bottom:14px"><input id="sq" placeholder="Search token or name" value="${F.q}" style="max-width:260px" oninput="F.q=this.value;fq()"><select id="sf" style="max-width:170px" onchange="F.st=this.value;render()"><option value="all">All statuses</option>${ST.map(s=>`<option value="${s}" ${F.st==s?'selected':''}>${lab(s)}</option>`).join('')}</select></div><div class="card tw">${tbl(rows)}</div>`}vQueues.title='Queue management';
+const tbl=rows=>rows.length?`<table><tr><th>Token</th><th>Customer</th><th>Service</th><th>Status</th></tr>${rows.map(t=>`<tr><td>${code(t)}</td><td>${t.name}</td><td>${svc(t.svc).name}</td><td>${sb(t.status)}</td></tr>`).join('')}</table>`:'<div class="empty">No tokens match. Clear the search or pick another status.</div>';
+function fq(){const r=S.tickets.filter(t=>t.date==today()&&(F.st=='all'||t.status==F.st)&&(code(t)+t.name).toLowerCase().includes(F.q.toLowerCase())).sort((a,b)=>b.at-a.at);document.querySelector('.card.tw').innerHTML=tbl(r)}
+function vServ(){return`<div class="card" style="margin-bottom:16px"><div class="row"><input id="ns" placeholder="Service name" style="max-width:240px"><input id="na" type="number" min="1" value="10" style="max-width:100px" aria-label="Average minutes"><button class="btn g" onclick="addSvc()">Add service</button></div><div class="err" id="se"></div></div>
+<div class="card tw"><table><tr><th>Service</th><th>Organisation</th><th>Avg minutes</th><th>Status</th><th></th></tr>${S.services.map(s=>`<tr><td>${s.name}</td><td>${s.org}</td><td><input type="number" min="1" value="${s.avg}" style="width:80px" onchange="setAvg('${s.id}',this.value)"></td><td><span class="badge ${s.active?'s-completed':'s-cancelled'}">${s.active?'Active':'Paused'}</span></td><td><button class="btn sm" onclick="togS('${s.id}')">${s.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`}vServ.title='Services';
+function addSvc(){const n=$('#ns').value.trim(),a=+$('#na').value;if(n.length<3)return $('#se').textContent='Service name needs at least 3 characters';if(!(a>=1))return $('#se').textContent='Average minutes must be 1 or more';
+let p=n[0].toUpperCase();S.services.push({id:'s'+Date.now(),name:n,org:'My organisation',prefix:p,avg:a,active:true});save();toast('Service added');render()}
+const setAvg=(id,v)=>{if(+v>=1){svc(id).avg=+v;save();toast('Average time updated')}};
+async function togS(id){const s=svc(id);if(!s.active||await confirmD('Pause “'+s.name+'”? Customers won’t be able to book it.')){s.active=!s.active;save();render();toast(s.active?'Service activated':'Service deactivated')}}
+function vCust(){const m={};S.tickets.forEach(t=>{(m[t.cust]=m[t.cust]||{n:t.name,c:0,l:t.date}).c++;if(t.date>m[t.cust].l)m[t.cust].l=t.date});const r=Object.values(m).sort((a,b)=>b.c-a.c);
+return`<div class="card tw"><table><tr><th>Name</th><th>Bookings</th><th>Last visit</th></tr>${r.map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${c.l}</td></tr>`).join('')}</table></div>`}vCust.title='Customers';
+/* staff */
+let CS='s1';
+function sel(){return`<select style="max-width:240px" onchange="CS=this.value;render()" aria-label="Counter service">${S.services.map(s=>`<option value="${s.id}" ${CS==s.id?'selected':''}>${s.name}</option>`).join('')}</select>`}
+function vStaff(){const cur=serving(CS),nx=q(CS).find(t=>t.status=='waiting');
+return`<div class="row" style="margin-bottom:14px"><span class="muted">Counter 1 serves</span>${sel()}</div><div class="grid g2"><div class="card"><div class="muted">Now serving</div><div class="tok">${cur?code(cur):'—'}</div>${cur?`<div>${cur.name} ${sb(cur.status)}</div><div class="row" style="margin-top:14px">${cur.status=='called'?`<button class="btn p" onclick="act('${cur.id}','serving')">Start serving</button><button class="btn d" onclick="act('${cur.id}','noshow')">No-show</button>`:`<button class="btn g" onclick="act('${cur.id}','completed')">Mark complete</button>`}</div>`:'<p class="muted">Counter is free. Call the next customer when ready.</p>'}</div>
+<div class="card"><div class="muted">Next in line</div><div class="tok">${nx?code(nx):'—'}</div><div>${nx?nx.name:'Nobody is waiting.'}</div><button class="btn p" style="margin-top:14px" ${nx&&!cur?'':'disabled'} onclick="act('${nx&&nx.id}','called')">Call next</button>${cur&&nx?'<div class="muted" style="font-size:13px;margin-top:8px">Finish the current customer first.</div>':''}</div></div>`}vStaff.title='Counter';
+function vStaffQ(){return`<div class="row" style="margin-bottom:14px">${sel()}</div><div class="card tw">${tbl(q(CS))}</div>`}vStaffQ.title='Current queue';
+function act(id,to){if(move(id,to)){toast(to=='called'?'Customer called':to=='serving'?'Service started':to=='completed'?'Token completed':'Marked as '+lab(to));render()}}
+addEventListener('hashchange',render);render();
+</script>
+</body>
+</html>
